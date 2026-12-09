@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
-import { Client, Events, GatewayIntentBits, ActivityType } from 'discord.js';
+import { Client, Events, GatewayIntentBits, ActivityType, MessageFlags } from 'discord.js';
 import { CFG } from './config.js';
 import { startupProblems, floorCheckOn } from './guards.js';
-import { createRpc, helloProblem } from './rpc.js';
+import { createRpc, helloProblem, RpcError } from './rpc.js';
+import { creditIdOf, creditReply } from './cards.js';
 import { discordAdapter } from './discord.js';
 import { deliver } from './deliver.js';
 import { createNoticeWorker, workerId } from './worker.js';
@@ -92,6 +93,25 @@ client.once(Events.ClientReady, async (c) => {
   timers.push(setInterval(pollNotices, CFG.pollSeconds * 1000));
   state.notices = notices;
   state.ready = true;
+});
+
+/* "Use on my next deal" on an eligible card. Answered only to the one who
+   pressed it; the database refuses anyone but the buyer. */
+client.on(Events.InteractionCreate, async (i) => {
+  if (!i.isButton()) return;
+  const id = creditIdOf(i.customId);
+  if (!id) return;
+  try {
+    await i.deferReply({ flags: MessageFlags.Ephemeral });
+    const r = await rpc.credit(id, i.user.id);
+    await i.editReply(creditReply(r));
+  } catch (e) {
+    const known = e instanceof RpcError && /Unknown cashback|already|wallet/i.test(e.message);
+    if (!known) console.error(`[credit] ${id}: ${e?.message || e}`);
+    const text = !known ? 'Could not save that. Try again in a minute, or choose on the website.'
+      : /Unknown cashback/i.test(e.message) ? 'This cashback is not yours.' : `${e.message}.`;
+    await (i.deferred ? i.editReply(text) : i.reply({ content: text, flags: MessageFlags.Ephemeral })).catch(() => {});
+  }
 });
 
 /* Railway stops a deployment with SIGTERM. Let the notice in hand finish so

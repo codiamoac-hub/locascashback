@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eligibleCard, explorerLink, floorLink, isOurMessage, noCashbackCard, nonceFor, receiptCard } from '../src/cards.js';
+import { creditIdOf, creditReply, eligibleCard, explorerLink, floorLink, isOurMessage, noCashbackCard, nonceFor, receiptCard } from '../src/cards.js';
 import { noneNotice } from './fakes.js';
 
 const site = 'https://locas.example';
@@ -40,7 +40,7 @@ test('eligible: every number, exact to the cent, the same as the website', () =>
       '## Cashback · 78.00 USD',
       '-# 15% of 520.00 USD, exact to the cent',
       '',
-      'Claim it on the website: pick the network, the token and your wallet.',
+      'Claim it on the website to your wallet, or take it off your next deal.',
     ].join('\n')
   );
   assert.ok(e.footer.text.startsWith('LOCAS CASHBACK'));
@@ -48,10 +48,18 @@ test('eligible: every number, exact to the cent, the same as the website', () =>
   assert.match(json(eligibleCard({ ...base, threshold_label: 'WL price', threshold_usd: '100.00' }, { site })).description, /WL price : \*\*100\.00 USD\*\*/, 'a free mint: the database names the price');
 });
 
-test('eligible: a "Claim cashback" link button to the cashback on /protection', () => {
+test('eligible: a "Claim cashback" link button to the cashback on /protection, and "Use on my next deal"', () => {
   const [row] = eligibleCard(base, { site }).components;
-  const [button] = row.toJSON().components;
+  const [button, credit] = row.toJSON().components;
   assert.deepEqual([button.label, button.url, button.style], ['Claim cashback', `${site}/protection#cashback-${id}`, 5]);
+  assert.deepEqual([credit.label, credit.custom_id, credit.style], ['Use on my next deal', `cbcredit:${id}`, 2]);
+  assert.equal(creditIdOf(credit.custom_id), id);
+});
+
+test('credit button: only a cashback id is read from it, and the reply says when it counts', () => {
+  assert.equal(creditIdOf('cbcredit:not-an-id'), null);
+  assert.equal(creditIdOf('copy:12'), null);
+  assert.match(creditReply({ cashback_usd: '2.5', balance_usd: '4' }), /Done\. \*\*2\.50 USD\*\* comes off your next deal\. Credit available: \*\*4\.00 USD/);
 });
 
 test('eligible, by DM: the same card, pinging nobody', () => {

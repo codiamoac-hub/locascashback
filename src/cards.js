@@ -2,6 +2,20 @@ import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'disc
 import { CHAINS, COLOR, STABLES, TYPES } from './config.js';
 import { cents, drop } from './money.js';
 
+/* "Use on my next deal": the button carries the cashback id, the database
+   decides whether the one who pressed it may use it. */
+const CREDIT_PREFIX = 'cbcredit:';
+export const creditButtonId = (cashbackId) => `${CREDIT_PREFIX}${cashbackId}`;
+export function creditIdOf(customId) {
+  const id = String(customId ?? '').startsWith(CREDIT_PREFIX) ? customId.slice(CREDIT_PREFIX.length) : '';
+  return /^[0-9a-f-]{36}$/i.test(id) ? id : null;
+}
+
+/* What the buyer sees, only to them, after pressing it. */
+export function creditReply(r) {
+  return `Done. **${cents(r.cashback_usd)} USD** comes off your next deal. Credit available: **${cents(r.balance_usd)} USD**.`;
+}
+
 /* LOCAS MARKET's eligibility badge, for the same ~80px thumbnail slot. When a
    dedicated cashback badge lands in locas-assets, swap the file name here. */
 const ELIGIBLE_THUMB = 'https://raw.githubusercontent.com/codiamoac-hub/locas-assets/main/eligibility.webp';
@@ -105,14 +119,15 @@ export function eligibleCard(n, { site }) {
         `## Cashback · ${cents(n.cashback_usd)} USD`,
         `-# ${n.rate_pct}% of ${cents(n.paid_usd)} USD, exact to the cent`,
         '',
-        'Claim it on the website: pick the network, the token and your wallet.',
+        'Claim it on the website to your wallet, or take it off your next deal.',
       ].join('\n')
     )
     .setFooter({ text: ELIGIBLE_FOOTER })
     .setTimestamp(Date.now());
 
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Claim cashback').setURL(claimUrl(site, n.cashback_id))
+    new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Claim cashback').setURL(claimUrl(site, n.cashback_id)),
+    new ButtonBuilder().setStyle(ButtonStyle.Secondary).setLabel('Use on my next deal').setCustomId(creditButtonId(n.cashback_id))
   );
 
   /* Nobody is tagged, in the ticket or the DM: the card sits in the buyer's own

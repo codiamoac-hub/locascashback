@@ -20,3 +20,11 @@ test('"No cashback": any other refusal is an error, and done is signed for the d
   assert.deepEqual([sent[1].p_worker, sent[1].p_deal_id, sent[1].p_listing_id, sent[1].p_result], ['w1', '304', 'L7', { done: true }]);
   assert.match(sent[1].p_signature, /^[a-f0-9]{64}$/);
 });
+
+test('credit: signed with its own operation, for the cashback and the one who pressed', async () => {
+  let sent;
+  const rpc = rpcWith((fn, body) => { sent = [fn, body]; return { ok: true, json: async () => ({ status: 'credit', approved: false, cashback_usd: '2.00' }) }; });
+  assert.equal((await rpc.credit('c0ffee00-0000-4000-8000-000000000001', '402914829112836096')).status, 'credit');
+  assert.equal(sent[0], 'web_cashback_bot_credit_v1');
+  assert.deepEqual([sent[1].p_id, sent[1].p_user], ['c0ffee00-0000-4000-8000-000000000001', '402914829112836096']);
+});
