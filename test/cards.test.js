@@ -20,6 +20,12 @@ test('eligible, in the ticket: tags nobody, not the buyer and not the admins', (
   assert.deepEqual(p.allowedMentions, { parse: [] });
 });
 
+test('eligible, given by hand with the floor above the price: no floor line', () => {
+  const e = json(eligibleCard({ ...base, floor_usd: '600.00', drop_pct: '-130.77' }, { site, adminIds: admins }));
+  assert.doesNotMatch(e.description, /Median floor/);
+  assert.match(e.description, /Mint price : \*\*260\.00 USD\*\*\nYour rate/);
+});
+
 test('eligible: every number, exact to the cent, the same as the website', () => {
   const e = json(eligibleCard(base, { site, adminIds: admins }));
   assert.equal(e.title, 'Cashback eligible');
