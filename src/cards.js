@@ -13,9 +13,7 @@ export function creditIdOf(customId) {
 
 /* What the buyer sees, only to them, after pressing it. */
 export function creditReply(r) {
-  const usd = cents(r.cashback_usd);
-  if (r.approved) return `Done. **${usd} USD** comes off your next deal. Credit available: **${cents(r.balance_usd)} USD**.`;
-  return `Saved. **${usd} USD** comes off your next deal once the team approves this cashback.`;
+  return `Done. **${cents(r.cashback_usd)} USD** comes off your next deal. Credit available: **${cents(r.balance_usd)} USD**.`;
 }
 
 /* LOCAS MARKET's eligibility badge, for the same ~80px thumbnail slot. When a

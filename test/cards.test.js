@@ -59,8 +59,7 @@ test('eligible: a "Claim cashback" link button to the cashback on /protection, a
 test('credit button: only a cashback id is read from it, and the reply says when it counts', () => {
   assert.equal(creditIdOf('cbcredit:not-an-id'), null);
   assert.equal(creditIdOf('copy:12'), null);
-  assert.match(creditReply({ approved: false, cashback_usd: '2.5' }), /2\.50 USD\*\* comes off your next deal once the team approves/);
-  assert.match(creditReply({ approved: true, cashback_usd: '2.5', balance_usd: '4' }), /Credit available: \*\*4\.00 USD/);
+  assert.match(creditReply({ cashback_usd: '2.5', balance_usd: '4' }), /Done\. \*\*2\.50 USD\*\* comes off your next deal\. Credit available: \*\*4\.00 USD/);
 });
 
 test('eligible, by DM: the same card, pinging nobody', () => {
