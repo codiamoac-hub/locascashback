@@ -12,7 +12,7 @@ export function fakeDiscord({ access = { state: 'ok', buyerCanSee: true }, dmErr
     botId: 'BOT',
     ticket,
     dmBox,
-    calls: { post: 0, dm: 0, findMine: 0, dmFindMine: 0 },
+    calls: { post: 0, dm: 0, findMine: 0, dmFindMine: 0, edit: 0, dmEdit: 0 },
     access: async () => access,
     async findMine(_channel, isMine) {
       this.calls.findMine++;
@@ -22,6 +22,18 @@ export function fakeDiscord({ access = { state: 'ok', buyerCanSee: true }, dmErr
       this.calls.post++;
       if (postError) throw postError;
       return store(ticket, payload);
+    },
+    async edit(_channel, id, payload) {
+      this.calls.edit++;
+      const m = ticket.find((x) => x.id === id);
+      if (!m) throw discordError(10008, 'Unknown Message');
+      Object.assign(m, { embeds: payload.embeds.map((e) => e.toJSON()), payload });
+    },
+    async dmEdit(_user, id, payload) {
+      this.calls.dmEdit++;
+      const m = dmBox.find((x) => x.id === id);
+      if (!m) throw discordError(10008, 'Unknown Message');
+      Object.assign(m, { embeds: payload.embeds.map((e) => e.toJSON()), payload });
     },
     async dmFindMine(_user, isMine) {
       this.calls.dmFindMine++;

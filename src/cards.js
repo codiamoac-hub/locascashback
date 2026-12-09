@@ -97,6 +97,8 @@ export function eligibleCard(n, { site }) {
   // The database says which price the floor was measured against (WL price for WL spots and for free mints, 0021).
   const priceLabel = n.threshold_label || (t?.label === 'WL' ? 'WL price' : 'Mint price');
   const fall = drop(n.drop_pct);
+  // A cashback the team gave by hand (0058) can have a floor above the price; that line would only confuse.
+  const under = n.drop_pct != null && Number(n.drop_pct) > 0;
   const money = (v) => (v == null ? '—' : `${cents(v)} USD`);
 
   const embed = new EmbedBuilder()
@@ -112,7 +114,7 @@ export function eligibleCard(n, { site }) {
         '',
         `You paid : **${money(n.paid_usd)}**`,
         `${priceLabel} : **${money(n.threshold_usd)}**`,
-        `Median floor : **${money(n.floor_usd)}**${fall ? `  ·  **${fall}**` : ''}`,
+        ...(under ? [`Median floor : **${money(n.floor_usd)}**${fall ? `  ·  **${fall}**` : ''}`] : []),
         `Your rate : **${n.rate_pct}%**  ·  locked when your deal completed`,
         'Covered : deal completed before the floor check',
         '',
