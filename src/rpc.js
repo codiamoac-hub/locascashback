@@ -52,6 +52,9 @@ export function createRpc({ url, anonKey, ns, guild, secret, fetch = globalThis.
       }),
     doneNone: (worker, dealId, listingId, result) =>
       call('web_cashback_bot_none_done_v1', 'done', { p_worker: worker, p_deal_id: dealId, p_listing_id: listingId, p_result: result }),
+    /** The buyer pressed "Use on my next deal" (website migration 0055). The
+        database checks the cashback is theirs. */
+    credit: (cashbackId, userId) => call('web_cashback_bot_credit_v1', 'credit', { p_id: cashbackId, p_user: userId }),
   };
 }
 
