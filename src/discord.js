@@ -78,6 +78,17 @@ export function discordAdapter(client, guildId) {
       return (await channel.send(payload)).id;
     },
 
+    async edit(channelId, messageId, payload) {
+      const channel = await ticket(channelId);
+      await channel.messages.edit(messageId, payload);
+    },
+
+    async dmEdit(userId, messageId, payload) {
+      const user = await client.users.fetch(userId);
+      const dm = await user.createDM();
+      await dm.messages.edit(messageId, payload);
+    },
+
     async dmFindMine(userId, isMine) {
       const user = await client.users.fetch(userId);
       const dm = await user.createDM();

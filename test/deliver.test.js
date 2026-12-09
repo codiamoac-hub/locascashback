@@ -119,3 +119,21 @@ test('no cashback: ticket deleted → by DM, once; DMs closed → skipped with t
   assert.deepEqual(await deliver(noneNotice(), ctx(open)), { skipped: true, error: 'visible to everyone' });
   assert.equal(open.calls.post + open.calls.dm, 0);
 });
+
+test('a card already posted comes back after an edit on the website: the same message is edited, nothing new is posted', async () => {
+  const d = fakeDiscord({ access: { state: 'ok', buyerCanSee: false } });
+  const first = await deliver(notice(), ctx(d));
+  const again = await deliver(notice({ ...first, floor_usd: '6.00', threshold_usd: '1.90', drop_pct: '-215.79' }), ctx(d));
+  assert.equal(d.calls.post, 1); assert.equal(d.calls.dm, 1);
+  assert.equal(d.calls.edit, 1); assert.equal(d.calls.dmEdit, 1);
+  assert.equal(again.channel_message_id, first.channel_message_id);
+  assert.doesNotMatch(d.ticket[0].embeds[0].description, /Median floor/);
+  assert.doesNotMatch(d.dmBox[0].embeds[0].description, /Median floor/);
+});
+
+test('an edited card whose message was deleted is posted again', async () => {
+  const d = fakeDiscord();
+  const r = await deliver(notice({ channel_message_id: '1600000000000000999', dm_state: 'not_needed' }), ctx(d));
+  assert.equal(d.calls.edit, 1); assert.equal(d.calls.post, 1);
+  assert.equal(r.channel_message_id, d.ticket[0].id);
+});

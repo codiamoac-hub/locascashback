@@ -3,6 +3,8 @@ import { eligibleCard, idOf, isOurMessage, noCashbackCard, nonceFor, receiptCard
 /* 50007: the buyer does not accept DMs from server members. Retrying will not
    change that, so it is recorded and the notice is finished. */
 const DM_CLOSED = 50007;
+/* 10008: the message was deleted. */
+const UNKNOWN_MESSAGE = 10008;
 
 export const NO_ACCESS =
   "LOCAS CASHBACK can't post in this ticket. Give its bot user LOCAS MARKET's admin role (ADMIN_ROLE_ID), which every deal ticket lets in, and keep Send Messages and Embed Links on its own role.";
@@ -61,6 +63,17 @@ async function receipt(n, access, discord, site) {
    when the buyer can no longer see the ticket (closed deal, left the server). */
 async function ticketAndDm(n, access, discord, card) {
   let channelMessageId = n.channel_message_id ?? null;
+  /* A card already posted comes back when the team edits the project on the
+     website (0059): the same message is edited, never a second one posted.
+     If it was deleted, a new one is posted. */
+  if (channelMessageId && access.state === 'ok' && n.kind === 'eligible') {
+    try {
+      await discord.edit(n.channel_id, channelMessageId, card());
+    } catch (e) {
+      if (e?.code !== UNKNOWN_MESSAGE) throw e;
+      channelMessageId = null;
+    }
+  }
   if (!channelMessageId && access.state === 'ok') {
     channelMessageId = await inChannel(n, discord, card());
   }
@@ -69,6 +82,10 @@ async function ticketAndDm(n, access, discord, card) {
   let dmState = dmNeeded ? n.dm_state : 'not_needed';
   let dmMessageId = n.dm_message_id ?? null;
   let note = null;
+  if (n.kind === 'eligible' && n.dm_state === 'sent' && dmMessageId) {
+    /* The DM copy is edited too; a DM that can no longer be edited is left as it was. */
+    await discord.dmEdit(n.buyer_id, dmMessageId, card({ dm: true })).catch((e) => { note = `DM not updated: ${describe(e)}`; });
+  }
   if (dmNeeded && dmState !== 'sent' && dmState !== 'failed') {
     const mine = (m) => isOurMessage(m, discord.botId, n.kind, idOf(n));
     try {
