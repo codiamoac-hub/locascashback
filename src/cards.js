@@ -16,6 +16,15 @@ export function creditReply(r) {
   return `Done. **${cents(r.cashback_usd)} USD** comes off your next deal. Credit available: **${cents(r.balance_usd)} USD**.`;
 }
 
+/* An admin pressed it for the buyer: a private answer to the admin, and a
+   line in the ticket so the buyer knows, since the choice is final. */
+export function creditForReply(r) {
+  return `Done for <@${r.buyer_id}>: **${cents(r.cashback_usd)} USD** comes off their next deal. Their credit: **${cents(r.balance_usd)} USD**.`;
+}
+export function creditForNotice(r, adminId) {
+  return `<@${r.buyer_id}> your cashback of **${cents(r.cashback_usd)} USD** will come off your next deal (set by <@${adminId}>).`;
+}
+
 /* LOCAS MARKET's eligibility badge, for the same ~80px thumbnail slot. When a
    dedicated cashback badge lands in locas-assets, swap the file name here. */
 const ELIGIBLE_THUMB = 'https://raw.githubusercontent.com/codiamoac-hub/locas-assets/main/eligibility.webp';

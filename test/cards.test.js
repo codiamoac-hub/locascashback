@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { creditIdOf, creditReply, eligibleCard, explorerLink, floorLink, isOurMessage, noCashbackCard, nonceFor, receiptCard } from '../src/cards.js';
+import { creditIdOf, creditReply, creditForReply, creditForNotice, eligibleCard, explorerLink, floorLink, isOurMessage, noCashbackCard, nonceFor, receiptCard } from '../src/cards.js';
 import { noneNotice } from './fakes.js';
 
 const site = 'https://locas.example';
@@ -175,4 +175,10 @@ test('no cashback: recognised by its deal, never mistaken for another card or an
   assert.equal(isOurMessage(msg('No cashback on this deal', `${site}/protection#cashback-304`), 'BOT', 'none', '304'), false);
   assert.ok(nonceFor('none', '304').length <= 25);
   assert.notEqual(nonceFor('none', '304'), nonceFor('eligible', '304'));
+});
+
+test('credit for the buyer: the admin is told, and the ticket names the buyer and the admin', () => {
+  const r = { buyer_id: '402914829112836096', cashback_usd: '2.5', balance_usd: '4' };
+  assert.match(creditForReply(r), /^Done for <@402914829112836096>: \*\*2\.50 USD\*\* comes off their next deal\. Their credit: \*\*4\.00 USD/);
+  assert.equal(creditForNotice(r, '111111111111111111'), '<@402914829112836096> your cashback of **2.50 USD** will come off your next deal (set by <@111111111111111111>).');
 });

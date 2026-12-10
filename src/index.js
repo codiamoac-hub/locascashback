@@ -3,7 +3,7 @@ import { Client, Events, GatewayIntentBits, ActivityType, MessageFlags } from 'd
 import { CFG } from './config.js';
 import { startupProblems, floorCheckOn } from './guards.js';
 import { createRpc, helloProblem, RpcError } from './rpc.js';
-import { creditIdOf, creditReply } from './cards.js';
+import { creditIdOf, creditReply, creditForReply, creditForNotice } from './cards.js';
 import { discordAdapter } from './discord.js';
 import { deliver } from './deliver.js';
 import { createNoticeWorker, workerId } from './worker.js';
@@ -96,13 +96,22 @@ client.once(Events.ClientReady, async (c) => {
 });
 
 /* "Use on my next deal" on an eligible card. Answered only to the one who
-   pressed it; the database refuses anyone but the buyer. */
+   pressed it; the database refuses anyone but the buyer, or an admin in
+   ADMIN_IDS acting for the buyer (the buyer is told in the ticket). */
 client.on(Events.InteractionCreate, async (i) => {
   if (!i.isButton()) return;
   const id = creditIdOf(i.customId);
   if (!id) return;
   try {
     await i.deferReply({ flags: MessageFlags.Ephemeral });
+    if (CFG.adminIds.includes(i.user.id)) {
+      const r = await rpc.creditFor(id, i.user.id);
+      await i.editReply(creditForReply(r));
+      if (r.status === 'credit') {
+        await i.followUp({ content: creditForNotice(r, i.user.id), allowedMentions: { users: [r.buyer_id] } }).catch(() => {});
+      }
+      return;
+    }
     const r = await rpc.credit(id, i.user.id);
     await i.editReply(creditReply(r));
   } catch (e) {

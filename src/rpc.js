@@ -55,6 +55,9 @@ export function createRpc({ url, anonKey, ns, guild, secret, fetch = globalThis.
     /** The buyer pressed "Use on my next deal" (website migration 0055). The
         database checks the cashback is theirs. */
     credit: (cashbackId, userId) => call('web_cashback_bot_credit_v1', 'credit', { p_id: cashbackId, p_user: userId }),
+    /** An admin (ADMIN_IDS) pressed it for the buyer (website migration 0060).
+        The credit goes to the cashback's own buyer; a wallet choice stays. */
+    creditFor: (cashbackId, adminId) => call('web_cashback_bot_credit_for_v1', 'credit', { p_id: cashbackId, p_admin: adminId }),
   };
 }
 
