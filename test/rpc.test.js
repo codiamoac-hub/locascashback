@@ -28,3 +28,11 @@ test('credit: signed with its own operation, for the cashback and the one who pr
   assert.equal(sent[0], 'web_cashback_bot_credit_v1');
   assert.deepEqual([sent[1].p_id, sent[1].p_user], ['c0ffee00-0000-4000-8000-000000000001', '402914829112836096']);
 });
+
+test('creditFor: an admin for the buyer, signed as credit, the admin sent as p_admin', async () => {
+  let sent;
+  const rpc = rpcWith((fn, body) => { sent = [fn, body]; return { ok: true, json: async () => ({ status: 'credit', cashback_usd: '2.00', buyer_id: '402914829112836096' }) }; });
+  assert.equal((await rpc.creditFor('c0ffee00-0000-4000-8000-000000000001', '111111111111111111')).buyer_id, '402914829112836096');
+  assert.equal(sent[0], 'web_cashback_bot_credit_for_v1');
+  assert.deepEqual([sent[1].p_id, sent[1].p_admin], ['c0ffee00-0000-4000-8000-000000000001', '111111111111111111']);
+});
